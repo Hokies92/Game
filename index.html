@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus Quest - Premium Gaming Experience</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Rajdhani:wght@300;400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Particle Canvas Background -->
+    <canvas id="particles"></canvas>
+
+    <!-- Ambient Light Effects -->
+    <div class="ambient-glow glow-1"></div>
+    <div class="ambient-glow glow-2"></div>
+    <div class="ambient-glow glow-3"></div>
+
+    <!-- Main Game Container -->
+    <div class="game-container">
+
+        <!-- Slide 1: Welcome/Landing -->
+        <section class="slide slide-1 active" id="slide-1">
+            <div class="slide-content">
+                <div class="logo-container">
+                    <div class="logo-ring ring-1"></div>
+                    <div class="logo-ring ring-2"></div>
+                    <div class="logo-ring ring-3"></div>
+                    <div class="logo-core">
+                        <span class="logo-icon">◆</span>
+                    </div>
+                </div>
+                <h1 class="game-title">
+                    <span class="title-line">NEXUS</span>
+                    <span class="title-line accent">QUEST</span>
+                </h1>
+                <p class="tagline">Embark on an Epic Journey Through the Digital Realm</p>
+                <div class="hero-stats">
+                    <div class="stat-item">
+                        <span class="stat-value" data-count="50">0</span>
+                        <span class="stat-label">Challenges</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-value" data-count="12">0</span>
+                        <span class="stat-label">Worlds</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-value" data-count="999">0</span>
+                        <span class="stat-label">Rewards</span>
+                    </div>
+                </div>
+                <button class="btn btn-primary pulse-btn" onclick="nextSlide()">
+                    <span class="btn-text">Begin Your Journey</span>
+                    <span class="btn-icon">→</span>
+                    <div class="btn-glow"></div>
+                </button>
+            </div>
+            <div class="scroll-indicator">
+                <div class="mouse">
+                    <div class="wheel"></div>
+                </div>
+                <span>Scroll or Click to Continue</span>
+            </div>
+        </section>
+
+        <!-- Slide 2: Character Selection -->
+        <section class="slide slide-2" id="slide-2">
+            <div class="slide-content">
+                <div class="section-header">
+                    <span class="section-number">01</span>
+                    <h2 class="section-title">Choose Your Champion</h2>
+                    <p class="section-subtitle">Select a hero to guide through the Nexus</p>
+                </div>
+                <div class="character-grid">
+                    <div class="character-card" data-character="warrior">
+                        <div class="card-glow"></div>
+                        <div class="character-avatar">
+                            <div class="avatar-bg"></div>
+                            <div class="avatar-icon">⚔️</div>
+                            <div class="avatar-particles"></div>
+                        </div>
+                        <div class="character-info">
+                            <h3 class="character-name">TITAN</h3>
+                            <span class="character-class">Warrior Class</span>
+                            <div class="character-stats">
+                                <div class="char-stat">
+                                    <span class="char-stat-label">STR</span>
+                                    <div class="stat-bar"><div class="stat-fill" style="width: 95%"></div></div>
+                                </div>
+                                <div class="char-stat">
+                                    <span class="char-stat-label">DEF</span>
+                                    <div class="stat-bar"><div class="stat-fill" style="width: 80%"></div></div>
+                                </div>
+                                <div class="char-stat">
+                                    <span class="char-stat-label">SPD</span>
+                                    <div class="stat-bar"><div class="stat-fill" style="width: 60%"></div></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="select-indicator">SELECT</div>
+                    </div>
+                    <div class="character-card" data-character="mage">
+                        <div class="card-glow"></div>
+                        <div class="character-avatar">
+                            <div class="avatar-bg"></div>
+                            <div class="avatar-icon">🔮</div>
+                            <div class="avatar-particles"></div>
+                        </div>
+                        <div class="character-info">
+                            <h3 class="character-name">ARCANA</h3>
+                            <span class="character-class">Mage Class</span>
+                            <div class="character-stats">
+                                <div class="char-stat">
+                                    <span class="char-stat-label">PWR</span>
+                                    <div class="stat-bar"><div class="stat-fill" style="width: 90%"></div></div>
+                                </div>
+                                <div class="char-stat">
+                                    <span class="char-stat-label">INT</span>
+                                    <div class="stat-bar"><div class="stat-fill" style="width: 95%"></div></div>
+                                </div>
+                                <div class="char-stat">
+                                    <span class="char-stat-label">SPD</span>
+                                    <div class="stat-bar"><div class="stat-fill" style="width: 70%"></div></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="select-indicator">SELECT</div>
+                    </div>
+                    <div class="character-card" data-character="rogue">
+                        <div class="card-glow"></div>
+                        <div class="character-avatar">
+                            <div class="avatar-bg"></div>
+                            <div class="avatar-icon">🗡️</div>
+                            <div class="avatar-particles"></div>
+                        </div>
+                        <div class="character-info">
+                            <h3 class="character-name">SHADOW</h3>
+                            <span class="character-class">Rogue Class</span>
+                            <div class="character-stats">
+                                <div class="char-stat">
+                                    <span class="char-stat-label">AGI</span>
+                                    <div class="stat-bar"><div class="stat-fill" style="width: 95%"></div></div>
+                                </div>
+                                <div class="char-stat">
+                                    <span class="char-stat-label">CRT</span>
+                                    <div class="stat-bar"><div class="stat-fill" style="width: 85%"></div></div>
+                                </div>
+                                <div class="char-stat">
+                                    <span class="char-stat-label">SPD</span>
+                                    <div class="stat-bar"><div class="stat-fill" style="width: 100%"></div></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="select-indicator">SELECT</div>
+                    </div>
+                </div>
+                <div class="nav-buttons">
+                    <button class="btn btn-secondary" onclick="prevSlide()">
+                        <span class="btn-icon">←</span>
+                        <span class="btn-text">Back</span>
+                    </button>
+                    <button class="btn btn-primary" onclick="nextSlide()" id="char-continue" disabled>
+                        <span class="btn-text">Continue</span>
+                        <span class="btn-icon">→</span>
+                        <div class="btn-glow"></div>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 3: World Selection -->
+        <section class="slide slide-3" id="slide-3">
+            <div class="slide-content">
+                <div class="section-header">
+                    <span class="section-number">02</span>
+                    <h2 class="section-title">Select Your Realm</h2>
+                    <p class="section-subtitle">Each world holds unique challenges and treasures</p>
+                </div>
+                <div class="world-selector">
+                    <div class="world-card" data-world="cyber">
+                        <div class="world-preview">
+                            <div class="world-bg cyber-bg"></div>
+                            <div class="world-overlay"></div>
+                            <div class="world-icon">🌐</div>
+                        </div>
+                        <div class="world-info">
+                            <h3 class="world-name">CYBER NEXUS</h3>
+                            <p class="world-desc">Navigate the digital frontier</p>
+                            <div class="world-difficulty">
+                                <span>Difficulty:</span>
+                                <div class="difficulty-dots">
+                                    <span class="dot filled"></span>
+                                    <span class="dot filled"></span>
+                                    <span class="dot"></span>
+                                    <span class="dot"></span>
+                                    <span class="dot"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="world-card" data-world="cosmos">
+                        <div class="world-preview">
+                            <div class="world-bg cosmos-bg"></div>
+                            <div class="world-overlay"></div>
+                            <div class="world-icon">🌌</div>
+                        </div>
+                        <div class="world-info">
+                            <h3 class="world-name">COSMIC VOID</h3>
+                            <p class="world-desc">Explore infinite galaxies</p>
+                            <div class="world-difficulty">
+                                <span>Difficulty:</span>
+                                <div class="difficulty-dots">
+                                    <span class="dot filled"></span>
+                                    <span class="dot filled"></span>
+                                    <span class="dot filled"></span>
+                                    <span class="dot"></span>
+                                    <span class="dot"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="world-card" data-world="mystic">
+                        <div class="world-preview">
+                            <div class="world-bg mystic-bg"></div>
+                            <div class="world-overlay"></div>
+                            <div class="world-icon">✨</div>
+                        </div>
+                        <div class="world-info">
+                            <h3 class="world-name">MYSTIC REALM</h3>
+                            <p class="world-desc">Uncover ancient secrets</p>
+                            <div class="world-difficulty">
+                                <span>Difficulty:</span>
+                                <div class="difficulty-dots">
+                                    <span class="dot filled"></span>
+                                    <span class="dot filled"></span>
+                                    <span class="dot filled"></span>
+                                    <span class="dot filled"></span>
+                                    <span class="dot"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="world-card locked" data-world="void">
+                        <div class="world-preview">
+                            <div class="world-bg void-bg"></div>
+                            <div class="world-overlay"></div>
+                            <div class="world-icon">🔒</div>
+                            <div class="locked-overlay">
+                                <span>LOCKED</span>
+                                <small>Complete 3 worlds to unlock</small>
+                            </div>
+                        </div>
+                        <div class="world-info">
+                            <h3 class="world-name">THE VOID</h3>
+                            <p class="world-desc">Face the ultimate challenge</p>
+                            <div class="world-difficulty">
+                                <span>Difficulty:</span>
+                                <div class="difficulty-dots">
+                                    <span class="dot filled"></span>
+                                    <span class="dot filled"></span>
+                                    <span class="dot filled"></span>
+                                    <span class="dot filled"></span>
+                                    <span class="dot filled"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="nav-buttons">
+                    <button class="btn btn-secondary" onclick="prevSlide()">
+                        <span class="btn-icon">←</span>
+                        <span class="btn-text">Back</span>
+                    </button>
+                    <button class="btn btn-primary" onclick="nextSlide()" id="world-continue" disabled>
+                        <span class="btn-text">Enter World</span>
+                        <span class="btn-icon">→</span>
+                        <div class="btn-glow"></div>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 4: Challenge/Game Play -->
+        <section class="slide slide-4" id="slide-4">
+            <div class="slide-content game-play">
+                <div class="game-hud">
+                    <div class="hud-left">
+                        <div class="player-info">
+                            <div class="player-avatar" id="player-avatar">⚔️</div>
+                            <div class="player-details">
+                                <span class="player-name" id="player-name">TITAN</span>
+                                <div class="player-level">LVL 1</div>
+                            </div>
+                        </div>
+                        <div class="health-bar">
+                            <div class="bar-label">HP</div>
+                            <div class="bar-track">
+                                <div class="bar-fill health" id="health-bar" style="width: 100%"></div>
+                            </div>
+                            <span class="bar-value">100/100</span>
+                        </div>
+                    </div>
+                    <div class="hud-center">
+                        <div class="round-indicator">
+                            <span class="round-label">ROUND</span>
+                            <span class="round-number" id="round-number">1</span>
+                            <span class="round-total">/ 5</span>
+                        </div>
+                    </div>
+                    <div class="hud-right">
+                        <div class="score-display">
+                            <span class="score-label">SCORE</span>
+                            <span class="score-value" id="score-value">0</span>
+                        </div>
+                        <div class="timer-display">
+                            <div class="timer-ring">
+                                <svg viewBox="0 0 100 100">
+                                    <circle class="timer-bg" cx="50" cy="50" r="45"/>
+                                    <circle class="timer-progress" cx="50" cy="50" r="45" id="timer-ring"/>
+                                </svg>
+                                <span class="timer-value" id="timer-value">30</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="challenge-area">
+                    <div class="challenge-card" id="challenge-card">
+                        <div class="challenge-header">
+                            <span class="challenge-type" id="challenge-type">KNOWLEDGE</span>
+                            <span class="challenge-points">+100 XP</span>
+                        </div>
+                        <div class="challenge-question" id="challenge-question">
+                            What is the primary purpose of a firewall in network security?
+                        </div>
+                        <div class="answer-grid" id="answer-grid">
+                            <button class="answer-btn" data-answer="a">
+                                <span class="answer-letter">A</span>
+                                <span class="answer-text">To increase internet speed</span>
+                            </button>
+                            <button class="answer-btn" data-answer="b">
+                                <span class="answer-letter">B</span>
+                                <span class="answer-text">To monitor and filter network traffic</span>
+                            </button>
+                            <button class="answer-btn" data-answer="c">
+                                <span class="answer-letter">C</span>
+                                <span class="answer-text">To store backup data</span>
+                            </button>
+                            <button class="answer-btn" data-answer="d">
+                                <span class="answer-letter">D</span>
+                                <span class="answer-text">To compress files automatically</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="power-ups">
+                    <button class="power-up" id="power-5050" title="50/50 - Remove 2 wrong answers">
+                        <span class="power-icon">½</span>
+                        <span class="power-count">2</span>
+                    </button>
+                    <button class="power-up" id="power-skip" title="Skip - Move to next question">
+                        <span class="power-icon">⏭</span>
+                        <span class="power-count">1</span>
+                    </button>
+                    <button class="power-up" id="power-time" title="Extra Time - Add 15 seconds">
+                        <span class="power-icon">⏱</span>
+                        <span class="power-count">2</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 5: Results/Rewards -->
+        <section class="slide slide-5" id="slide-5">
+            <div class="slide-content results-content">
+                <div class="results-container">
+                    <div class="trophy-display">
+                        <div class="trophy-glow"></div>
+                        <div class="trophy-icon" id="trophy-icon">🏆</div>
+                        <div class="confetti-container" id="confetti"></div>
+                    </div>
+                    <div class="results-header">
+                        <h2 class="results-title" id="results-title">VICTORY!</h2>
+                        <p class="results-subtitle" id="results-subtitle">You have conquered the challenge</p>
+                    </div>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon">🎯</div>
+                            <div class="stat-data">
+                                <span class="stat-number" id="accuracy-stat">0%</span>
+                                <span class="stat-name">Accuracy</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">⚡</div>
+                            <div class="stat-data">
+                                <span class="stat-number" id="speed-stat">0s</span>
+                                <span class="stat-name">Avg Speed</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">💎</div>
+                            <div class="stat-data">
+                                <span class="stat-number" id="points-stat">0</span>
+                                <span class="stat-name">Total Points</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">🔥</div>
+                            <div class="stat-data">
+                                <span class="stat-number" id="streak-stat">0</span>
+                                <span class="stat-name">Best Streak</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="rewards-section">
+                        <h3 class="rewards-title">REWARDS EARNED</h3>
+                        <div class="rewards-grid" id="rewards-grid">
+                            <div class="reward-item">
+                                <div class="reward-icon">🌟</div>
+                                <span class="reward-name">+500 XP</span>
+                            </div>
+                            <div class="reward-item">
+                                <div class="reward-icon">🪙</div>
+                                <span class="reward-name">+250 Coins</span>
+                            </div>
+                            <div class="reward-item new">
+                                <div class="reward-icon">🏅</div>
+                                <span class="reward-name">First Victory</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="action-buttons">
+                        <button class="btn btn-secondary" onclick="goToSlide(1)">
+                            <span class="btn-icon">🏠</span>
+                            <span class="btn-text">Main Menu</span>
+                        </button>
+                        <button class="btn btn-primary" onclick="restartGame()">
+                            <span class="btn-text">Play Again</span>
+                            <span class="btn-icon">🔄</span>
+                            <div class="btn-glow"></div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 6: Leaderboard -->
+        <section class="slide slide-6" id="slide-6">
+            <div class="slide-content">
+                <div class="section-header">
+                    <span class="section-number">🏆</span>
+                    <h2 class="section-title">Global Leaderboard</h2>
+                    <p class="section-subtitle">Top players from around the world</p>
+                </div>
+                <div class="leaderboard-container">
+                    <div class="leaderboard-tabs">
+                        <button class="tab-btn active" data-tab="all-time">All Time</button>
+                        <button class="tab-btn" data-tab="weekly">Weekly</button>
+                        <button class="tab-btn" data-tab="daily">Today</button>
+                    </div>
+                    <div class="leaderboard-list" id="leaderboard-list">
+                        <div class="leader-item rank-1">
+                            <span class="leader-rank">1</span>
+                            <div class="leader-avatar">👑</div>
+                            <div class="leader-info">
+                                <span class="leader-name">CyberPhantom</span>
+                                <span class="leader-level">Level 99</span>
+                            </div>
+                            <span class="leader-score">1,250,000</span>
+                        </div>
+                        <div class="leader-item rank-2">
+                            <span class="leader-rank">2</span>
+                            <div class="leader-avatar">🎮</div>
+                            <div class="leader-info">
+                                <span class="leader-name">NexusKing</span>
+                                <span class="leader-level">Level 87</span>
+                            </div>
+                            <span class="leader-score">980,500</span>
+                        </div>
+                        <div class="leader-item rank-3">
+                            <span class="leader-rank">3</span>
+                            <div class="leader-avatar">⚡</div>
+                            <div class="leader-info">
+                                <span class="leader-name">QuantumWave</span>
+                                <span class="leader-level">Level 82</span>
+                            </div>
+                            <span class="leader-score">875,200</span>
+                        </div>
+                        <div class="leader-item">
+                            <span class="leader-rank">4</span>
+                            <div class="leader-avatar">🔥</div>
+                            <div class="leader-info">
+                                <span class="leader-name">ShadowBlade</span>
+                                <span class="leader-level">Level 76</span>
+                            </div>
+                            <span class="leader-score">720,100</span>
+                        </div>
+                        <div class="leader-item">
+                            <span class="leader-rank">5</span>
+                            <div class="leader-avatar">💫</div>
+                            <div class="leader-info">
+                                <span class="leader-name">StarGazer</span>
+                                <span class="leader-level">Level 71</span>
+                            </div>
+                            <span class="leader-score">695,800</span>
+                        </div>
+                    </div>
+                    <div class="your-rank">
+                        <span class="your-rank-label">YOUR RANK</span>
+                        <div class="leader-item highlight">
+                            <span class="leader-rank">--</span>
+                            <div class="leader-avatar">🎯</div>
+                            <div class="leader-info">
+                                <span class="leader-name">You</span>
+                                <span class="leader-level">Level 1</span>
+                            </div>
+                            <span class="leader-score">0</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="nav-buttons">
+                    <button class="btn btn-primary" onclick="goToSlide(1)">
+                        <span class="btn-icon">🏠</span>
+                        <span class="btn-text">Back to Menu</span>
+                        <div class="btn-glow"></div>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Progress Indicator -->
+        <div class="progress-indicator">
+            <div class="progress-dot active" data-slide="1"></div>
+            <div class="progress-dot" data-slide="2"></div>
+            <div class="progress-dot" data-slide="3"></div>
+            <div class="progress-dot" data-slide="4"></div>
+            <div class="progress-dot" data-slide="5"></div>
+            <div class="progress-dot" data-slide="6"></div>
+        </div>
+
+        <!-- Navigation Menu -->
+        <nav class="side-nav">
+            <button class="nav-item" onclick="goToSlide(1)" title="Home">
+                <span class="nav-icon">🏠</span>
+            </button>
+            <button class="nav-item" onclick="goToSlide(6)" title="Leaderboard">
+                <span class="nav-icon">🏆</span>
+            </button>
+            <button class="nav-item" onclick="toggleSettings()" title="Settings">
+                <span class="nav-icon">⚙️</span>
+            </button>
+            <button class="nav-item" onclick="toggleSound()" title="Sound" id="sound-btn">
+                <span class="nav-icon">🔊</span>
+            </button>
+        </nav>
+
+        <!-- Settings Modal -->
+        <div class="modal" id="settings-modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Settings</h3>
+                    <button class="modal-close" onclick="toggleSettings()">×</button>
+                </div>
+                <div class="modal-body">
+                    <div class="setting-item">
+                        <span class="setting-label">Sound Effects</span>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="sfx-toggle" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="setting-item">
+                        <span class="setting-label">Music</span>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="music-toggle" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="setting-item">
+                        <span class="setting-label">Particle Effects</span>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="particles-toggle" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="setting-item">
+                        <span class="setting-label">Difficulty</span>
+                        <select class="setting-select" id="difficulty-select">
+                            <option value="easy">Easy</option>
+                            <option value="normal" selected>Normal</option>
+                            <option value="hard">Hard</option>
+                            <option value="extreme">Extreme</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
