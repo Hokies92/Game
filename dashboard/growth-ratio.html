@@ -1,0 +1,877 @@
+<title>BSI Growth Ratio Analytics</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* Layout: an analyst's notebook. Summary findings and KPI tiles first, then one section per
+   calculus lens (trajectory, efficiency dynamics, accumulation, momentum), each chart captioned
+   with the formula it plots. Charts are hand-drawn SVG so nothing external is needed to render. */
+:root {
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --surface-2: #eef1f6;
+  --ink: #141a23;
+  --muted: #586274;
+  --faint: #8a93a3;
+  --rule: #dfe4ec;
+  --grid: #e9edf3;
+  --s1: #257de0;
+  --s2: #f47230;
+  --s3: #00b894;
+  --good: #008a17;
+  --bad: #d93a3b;
+  --warn: #b97f00;
+  --good-bg: #e3f3e6;
+  --bad-bg: #fbe7e7;
+  --warn-bg: #fbf0d9;
+  --neutral-bg: #eceff4;
+  --font-display: 'IBM Plex Sans Condensed', 'Arial Narrow', system-ui, sans-serif;
+  --font-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1117; --surface: #151a22; --surface-2: #1c2230; --ink: #e7ebf1; --muted: #a0a9b8;
+    --faint: #6f7889; --rule: #262d3a; --grid: #1f2531; --s1: #338ced; --s2: #e76624; --s3: #00a888;
+    --good: #2fbf4a; --bad: #eb6263; --warn: #d9a020; --good-bg: #12301b; --bad-bg: #3a1a1c;
+    --warn-bg: #352a10; --neutral-bg: #222938; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d1117; --surface: #151a22; --surface-2: #1c2230; --ink: #e7ebf1; --muted: #a0a9b8;
+  --faint: #6f7889; --rule: #262d3a; --grid: #1f2531; --s1: #338ced; --s2: #e76624; --s3: #00a888;
+  --good: #2fbf4a; --bad: #eb6263; --warn: #d9a020; --good-bg: #12301b; --bad-bg: #3a1a1c;
+  --warn-bg: #352a10; --neutral-bg: #222938; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0;
+}
+.page { max-width: 1240px; margin: 0 auto; padding-block: 2rem 3rem; display: grid; gap: 2.5rem; }
+h1, h2, h3 { font-family: var(--font-display); margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+h1 { font-size: clamp(1.9rem, 4vw, 2.75rem); font-weight: 700; line-height: 1.1; }
+h2 { font-size: 1.5rem; font-weight: 600; }
+h3 { font-size: 1.05rem; font-weight: 600; }
+p { margin: 0; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lede { color: var(--muted); max-width: 68ch; margin-top: 0.75rem; }
+.mono, .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.math { font-family: var(--font-mono); font-size: 0.85em; color: var(--muted); background: var(--surface-2); padding: 0.1em 0.45em; border-radius: 4px; white-space: nowrap; }
+
+.toc { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 1.25rem; }
+.toc a { color: var(--ink); text-decoration: none; font-size: 0.85rem; padding: 0.35rem 0.75rem; border: 1px solid var(--rule); border-radius: 999px; background: var(--surface); }
+.toc a:hover, .toc a:focus-visible { border-color: var(--s1); color: var(--s1); outline: none; }
+
+/* Findings */
+.findings { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 1.25rem 1.5rem; display: grid; gap: 0.9rem; }
+.findings ol { margin: 0; padding-left: 1.3rem; display: grid; gap: 0.6rem; }
+.findings li { max-width: 95ch; }
+.findings li::marker { font-family: var(--font-mono); color: var(--faint); }
+.findings b { font-weight: 600; }
+
+/* KPI tiles */
+.kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 0.75rem; }
+.kpi { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 1rem 1.1rem; display: grid; gap: 0.3rem; align-content: start; min-width: 0; }
+.kpi-label { font-size: 0.8rem; color: var(--muted); }
+.kpi-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 1.6rem; font-weight: 600; line-height: 1.2; }
+.kpi-sub { font-size: 0.8rem; color: var(--muted); }
+.pill { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.72rem; font-weight: 600; padding: 0.15rem 0.5rem; border-radius: 999px; width: fit-content; }
+.pill::before { font-size: 0.7rem; }
+.pill.good { background: var(--good-bg); color: var(--good); } .pill.good::before { content: "▲"; }
+.pill.bad { background: var(--bad-bg); color: var(--bad); } .pill.bad::before { content: "▼"; }
+.pill.warn { background: var(--warn-bg); color: var(--warn); } .pill.warn::before { content: "◆"; }
+.pill.neutral { background: var(--neutral-bg); color: var(--muted); } .pill.neutral::before { content: "●"; }
+
+/* Sections and chart panels */
+section { display: grid; gap: 1rem; scroll-margin-top: 1rem; }
+.section-head { display: grid; gap: 0.35rem; border-top: 2px solid var(--ink); padding-top: 0.9rem; }
+.section-head p { color: var(--muted); max-width: 75ch; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 1rem; }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 1rem; }
+.panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 1rem 1.1rem 0.9rem; display: grid; gap: 0.5rem; min-width: 0; }
+.panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.25rem 1rem; }
+.panel-note { font-size: 0.82rem; color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.8rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.swatch { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.swatch.dash { background: none !important; border-top: 2px dashed currentColor; height: 0; }
+.swatch.dot { width: 8px; height: 8px; border-radius: 50%; }
+.swatch.band { height: 10px; opacity: 0.25; }
+
+.chart { position: relative; width: 100%; min-width: 0; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart text { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+.chart .axis-label { fill: var(--faint); font-size: 10px; }
+.chart .grid { stroke: var(--grid); stroke-width: 1; }
+.chart .zero { stroke: var(--faint); stroke-width: 1; }
+.chart .ref { stroke: var(--faint); stroke-width: 1; stroke-dasharray: 4 4; }
+.chart .proj-shade { fill: var(--surface-2); }
+.chart .xhair { stroke: var(--faint); stroke-width: 1; }
+.chart .quad-label { fill: var(--faint); font-family: var(--font-body); font-size: 11px; }
+.chart .pt-label { fill: var(--ink); font-family: var(--font-body); font-size: 11.5px; font-weight: 500; }
+.chart .mark-label { fill: var(--ink); font-size: 10.5px; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--rule); box-shadow: 0 6px 20px rgba(0,0,0,0.12); border-radius: 8px; padding: 0.5rem 0.65rem; font-size: 0.78rem; line-height: 1.45; min-width: 150px; z-index: 5; }
+.tip .tip-title { font-family: var(--font-mono); font-weight: 600; margin-bottom: 0.2rem; }
+.tip .tip-row { display: flex; justify-content: space-between; gap: 0.9rem; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.tip .tip-row i { font-style: normal; color: var(--muted); font-family: var(--font-body); display: inline-flex; align-items: center; gap: 0.35rem; }
+
+.multiples { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 0.75rem; }
+.multiple { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 0.75rem 0.9rem 0.5rem; min-width: 0; display: grid; gap: 0.25rem; }
+.multiple-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+.multiple-head h3 { font-size: 0.95rem; }
+
+/* Tables */
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
+th, td { padding: 0.6rem 0.8rem; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--rule); }
+th:first-child, td:first-child { text-align: left; }
+thead th { font-weight: 500; color: var(--muted); font-size: 0.78rem; background: var(--surface-2); }
+tbody td { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+tbody td:first-child { font-family: var(--font-body); font-weight: 500; }
+tbody tr:last-child td { border-bottom: 0; }
+.pos { color: var(--good); } .neg { color: var(--bad); }
+
+.method { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 1rem; }
+.method .panel p { font-size: 0.88rem; color: var(--muted); }
+.method dl { margin: 0; display: grid; gap: 0.55rem; font-size: 0.88rem; }
+.method dt { font-family: var(--font-mono); font-size: 0.82rem; color: var(--ink); }
+.method dd { margin: 0; color: var(--muted); }
+footer { color: var(--faint); font-size: 0.8rem; border-top: 1px solid var(--rule); padding-top: 1rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .toc a { transition: border-color 0.15s, color 0.15s; }
+}
+</style>
+
+<main class="page">
+  <header>
+    <div class="eyebrow">Sales &amp; Distribution efficiency · FY2018–FY2024 · £m</div>
+    <h1>BSI Growth Ratio Analytics</h1>
+    <p class="lede">Annual figures are treated as samples of continuous curves. Fitting a cubic spline through each series lets us differentiate it (how fast, and is it speeding up?), integrate it (what has accumulated?), and read its trajectory forward.</p>
+    <nav class="toc" aria-label="Sections">
+      <a href="#trajectory">Trajectory</a>
+      <a href="#dynamics">Efficiency dynamics</a>
+      <a href="#accumulation">Accumulation</a>
+      <a href="#momentum">Phase &amp; momentum</a>
+      <a href="#data">Derived data</a>
+      <a href="#method">Method</a>
+    </nav>
+  </header>
+
+  <div class="findings">
+    <div class="eyebrow">What the calculus says</div>
+    <ol id="findings"></ol>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <section id="trajectory">
+    <div class="section-head">
+      <h2>Trajectory</h2>
+      <p>The level of revenue, its first derivative (velocity, £m per year) and its second derivative (acceleration). Where acceleration crosses zero, revenue has an inflection point: growth switches from speeding up to slowing down.</p>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>Revenue and projected path</h3><span class="math">R(t) · ln R = a + bt · dg/dt = −λg</span></div>
+      <div class="legend" id="leg-rev"></div>
+      <div class="chart" id="ch-rev"></div>
+      <p class="panel-note" id="note-rev"></p>
+    </div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head"><h3>Velocity</h3><span class="math">R′(t) = dR/dt</span></div>
+        <div class="chart" id="ch-vel"></div>
+        <p class="panel-note">£m of revenue added per year, at each instant. Dots mark local maxima and minima (where R″ = 0).</p>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Acceleration</h3><span class="math">R″(t) = d²R/dt²</span></div>
+        <div class="chart" id="ch-acc"></div>
+        <p class="panel-note">Positive: growth speeding up. Negative: growth slowing. Dots mark inflection points.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="dynamics">
+    <div class="section-head">
+      <h2>Efficiency dynamics</h2>
+      <p>Log-derivatives turn every series into a growth rate in the same unit (% per year), so revenue, S&amp;D spend and headcount can be compared directly. The gap between revenue growth and S&amp;D growth is operating leverage: the rate at which each £1 of S&amp;D supports more revenue.</p>
+    </div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head"><h3>Instantaneous growth rates</h3><span class="math">g = d ln X / dt</span></div>
+        <div class="legend" id="leg-rates"></div>
+        <div class="chart" id="ch-rates"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Operating leverage</h3><span class="math">L(t) = d ln(R/C)/dt = g_R − g_C</span></div>
+        <div class="chart" id="ch-lev"></div>
+        <p class="panel-note" id="note-lev"></p>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Instantaneous Growth Ratio</h3><span class="math">G(t) = R′(t) / C(t)</span></div>
+        <div class="legend" id="leg-gr"></div>
+        <div class="chart" id="ch-gr"></div>
+        <p class="panel-note">The continuous form of Metric 1. Dots are the annual ratio (year-on-year revenue change ÷ that year's S&amp;D spend).</p>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Cost per S&amp;D employee</h3><span class="math">c(t) = C/E, d ln c/dt = g_C − g_E</span></div>
+        <div class="chart" id="ch-cpe"></div>
+        <p class="panel-note" id="note-cpe"></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="accumulation">
+    <div class="section-head">
+      <h2>Accumulation</h2>
+      <p>Integrals add up what flowed over time. Cumulative S&amp;D spend since 2018 is set against the cumulative revenue earned above the 2018 run-rate: the area between the revenue curve and a flat 2018 line.</p>
+    </div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head"><h3>Cumulative spend and cumulative extra revenue</h3><span class="math">∫ C dt vs ∫ (R − R₀) dt</span></div>
+        <div class="legend" id="leg-int"></div>
+        <div class="chart" id="ch-int"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Cumulative return on S&amp;D</h3><span class="math">∫(R − R₀)dt / ∫C dt</span></div>
+        <div class="chart" id="ch-ret"></div>
+        <p class="panel-note" id="note-ret"></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="momentum">
+    <div class="section-head">
+      <h2>Phase &amp; momentum</h2>
+      <p>A phase portrait plots a system's state against its rate of change. Here the state is the growth rate g and its rate of change is g′. Moving clockwise through the quadrants is the classic cycle: accelerate, decelerate, contract, recover.</p>
+    </div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head"><h3>Group growth phase portrait</h3><span class="math">(g(t), g′(t)), 2018–2024</span></div>
+        <div class="chart" id="ch-phase"></div>
+        <p class="panel-note">The path runs through time; year markers show where the group sat each year-end.</p>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Segment momentum map</h3><span class="math">velocity v vs acceleration α</span></div>
+        <div class="legend" id="leg-mom"></div>
+        <div class="chart" id="ch-mom"></div>
+        <p class="panel-note">v = average annual log growth over 2022–2024, ln(R₂₀₂₄/R₂₀₂₁)/3. α = slope of those three annual growth rates against time: how many points growth gains or loses each year.</p>
+      </div>
+    </div>
+    <h3>Growth rate g(t) by segment</h3>
+    <div class="multiples" id="multiples"></div>
+    <div class="table-wrap">
+      <table id="seg-table"></table>
+    </div>
+  </section>
+
+  <section id="data">
+    <div class="section-head">
+      <h2>Derived data</h2>
+      <p>Observed values with the derivatives read off the fitted curves at each year-end. Endpoint derivatives (2018 and 2024) rest on one side of data only; treat them as estimates.</p>
+    </div>
+    <div class="table-wrap"><table id="data-table"></table></div>
+  </section>
+
+  <section id="method">
+    <div class="section-head">
+      <h2>Method</h2>
+      <p>How each number on this page is produced, and where to be careful.</p>
+    </div>
+    <div class="method">
+      <div class="panel">
+        <h3>Curves and derivatives</h3>
+        <dl>
+          <dt>Not-a-knot cubic spline</dt>
+          <dd>Passes exactly through every annual value with continuous first and second derivatives. Not-a-knot ends avoid forcing zero acceleration at 2018 and 2024, which a natural spline would. Inflection points within half a year of either end are ignored as edge effects.</dd>
+          <dt>R′, R″</dt>
+          <dd>Exact derivatives of the spline polynomials.</dd>
+          <dt>g = R′/R</dt>
+          <dd>Continuous (log) growth rate. Its average over an interval equals the continuously compounded growth rate of that interval.</dd>
+          <dt>g′ = (R″R − R′²)/R²</dt>
+          <dd>Quotient rule; how fast the growth rate itself is changing.</dd>
+        </dl>
+      </div>
+      <div class="panel">
+        <h3>Integrals and fits</h3>
+        <dl>
+          <dt>∫ f dt</dt>
+          <dd>Simpson's rule on the spline at 0.05-year steps.</dd>
+          <dt>Elasticity ε</dt>
+          <dd>Slope of ln R regressed on ln C. ε &gt; 1 means revenue rises proportionally faster than S&amp;D spend.</dd>
+          <dt>Trend projection</dt>
+          <dd>Least-squares fit of ln R on t with a 95% prediction interval (t-distribution, 5 degrees of freedom).</dd>
+          <dt>Momentum decay dg/dt = −λg</dt>
+          <dd>λ is fitted to the last three annual growth rates (slope of ln g on t). Solving the equation gives g(t) = g₁e^(−λ(t−t₁)) and the Gompertz curve R(t) = R₁·exp(g₁/λ·(1 − e^(−λ(t−t₁)))), which levels off at R₁·e^(g₁/λ). Shown only where recent growth is positive and falling.</dd>
+        </dl>
+      </div>
+      <div class="panel">
+        <h3>Caveats</h3>
+        <p>Seven annual points are a short series: derivatives describe the fitted curve, not intra-year reality, and the 2020 dip pulls every fit. Projections are extrapolations, not forecasts.</p>
+        <p id="caveat-alloc">Division and region S&amp;D spend and headcount are estimated allocations. Where spend is allocated in proportion to revenue, segment-level S&amp;D ratios move with revenue by construction, so the segment view uses revenue dynamics only.</p>
+        <p>Associations between spend and revenue are not evidence that one caused the other.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>BSI Growth Ratio Analytics · Source figures: group, division and regional revenue, S&amp;D operating expense and S&amp;D headcount, FY2018–FY2024 (£m).</footer>
+</main>
+
+<script>
+// ===== DATA =====
+const DATA = {
+  years: [2018, 2019, 2020, 2021, 2022, 2023, 2024],
+  group: {
+    revenue: { 2018: 511.9, 2019: 548.1, 2020: 539.3, 2021: 585.6, 2022: 672.8, 2023: 727.7, 2024: 757.4 },
+    opex: { 2018: 64.9, 2019: 71.5, 2020: 72.2, 2021: 71.4, 2022: 86.8, 2023: 95.1, 2024: 96.1 },
+    emp: { 2018: 918, 2019: 920, 2020: 935, 2021: 926, 2022: 1006, 2023: 1056, 2024: 1063 },
+  },
+  divisions: {
+    'Knowledge Solutions': {
+      revenue: { 2018: 65.2, 2019: 66.5, 2020: 65.3, 2021: 67.4, 2022: 70.6, 2023: 78.4, 2024: 83.5 },
+      opex: { 2018: 8.3, 2019: 8.7, 2020: 8.7, 2021: 8.2, 2022: 9.1, 2023: 10.2, 2024: 10.6 },
+      emp: { 2018: 117, 2019: 112, 2020: 113, 2021: 107, 2022: 106, 2023: 114, 2024: 117 },
+    },
+    'Assurance Services': {
+      revenue: { 2018: 277.4, 2019: 283.0, 2020: 263.0, 2021: 284.7, 2022: 311.2, 2023: 294.2, 2024: 309.6 },
+      opex: { 2018: 35.2, 2019: 36.9, 2020: 35.2, 2021: 34.7, 2022: 40.2, 2023: 38.5, 2024: 39.3 },
+      emp: { 2018: 498, 2019: 475, 2020: 456, 2021: 450, 2022: 465, 2023: 427, 2024: 434 },
+    },
+    'Regulatory Services': {
+      revenue: { 2018: 92.7, 2019: 119.4, 2020: 143.0, 2021: 157.9, 2022: 201.6, 2023: 271.0, 2024: 291.2 },
+      opex: { 2018: 11.8, 2019: 15.6, 2020: 19.1, 2021: 19.3, 2022: 26.0, 2023: 35.5, 2024: 36.9 },
+      emp: { 2018: 166, 2019: 200, 2020: 248, 2021: 250, 2022: 301, 2023: 394, 2024: 408 },
+    },
+    'Consulting Services': {
+      revenue: { 2018: 76.6, 2019: 79.2, 2020: 68.0, 2021: 75.6, 2022: 89.4, 2023: 84.1, 2024: 73.1 },
+      opex: { 2018: 9.6, 2019: 10.3, 2020: 9.2, 2021: 9.2, 2022: 11.5, 2023: 10.9, 2024: 9.3 },
+      emp: { 2018: 137, 2019: 133, 2020: 118, 2021: 119, 2022: 134, 2023: 121, 2024: 104 },
+    },
+  },
+  regions: {
+    'EMEA': {
+      revenue: { 2018: 227.4, 2019: 244.0, 2020: 240.6, 2021: 262.1, 2022: 289.3, 2023: 325.6, 2024: 358.0 },
+      opex: { 2018: 28.8, 2019: 31.8, 2020: 32.2, 2021: 32.0, 2022: 37.3, 2023: 42.6, 2024: 45.4 },
+      emp: { 2018: 408, 2019: 414, 2020: 417, 2021: 414, 2022: 432, 2023: 474, 2024: 505 },
+    },
+    'Americas': {
+      revenue: { 2018: 164.4, 2019: 181.4, 2020: 184.0, 2021: 198.4, 2022: 244.2, 2023: 256.5, 2024: 250.7 },
+      opex: { 2018: 20.8, 2019: 23.7, 2020: 24.6, 2021: 24.2, 2022: 31.5, 2023: 33.5, 2024: 31.8 },
+      emp: { 2018: 295, 2019: 304, 2020: 319, 2021: 314, 2022: 365, 2023: 367, 2024: 343 },
+    },
+    'Asia Pacific': {
+      revenue: { 2018: 120.1, 2019: 122.7, 2020: 114.7, 2021: 125.1, 2022: 139.3, 2023: 145.6, 2024: 148.7 },
+      opex: { 2018: 15.3, 2019: 16.0, 2020: 15.4, 2021: 15.2, 2022: 18.0, 2023: 19.0, 2024: 18.9 },
+      emp: { 2018: 215, 2019: 202, 2020: 199, 2021: 198, 2022: 209, 2023: 215, 2024: 215 },
+    },
+  },
+};
+
+// ===== ANALYTICS START =====
+const Calc = (() => {
+  function solveLinear(A, b) {
+    const n = b.length, M = A.map((row, i) => [...row, b[i]]);
+    for (let c = 0; c < n; c++) {
+      let p = c;
+      for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+      [M[c], M[p]] = [M[p], M[c]];
+      for (let r = c + 1; r < n; r++) {
+        const f = M[r][c] / M[c][c];
+        for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k];
+      }
+    }
+    const x = Array(n).fill(0);
+    for (let r = n - 1; r >= 0; r--) {
+      let s = M[r][n];
+      for (let k = r + 1; k < n; k++) s -= M[r][k] * x[k];
+      x[r] = s / M[r][r];
+    }
+    return x;
+  }
+
+  // Not-a-knot cubic spline; m[i] are the second derivatives at the knots.
+  function spline(xs, ys) {
+    const n = xs.length, h = xs.slice(1).map((x, i) => x - xs[i]);
+    const A = Array.from({ length: n }, () => Array(n).fill(0)), r = Array(n).fill(0);
+    A[0][0] = h[1]; A[0][1] = -(h[0] + h[1]); A[0][2] = h[0];
+    for (let i = 1; i < n - 1; i++) {
+      A[i][i - 1] = h[i - 1]; A[i][i] = 2 * (h[i - 1] + h[i]); A[i][i + 1] = h[i];
+      r[i] = 6 * ((ys[i + 1] - ys[i]) / h[i] - (ys[i] - ys[i - 1]) / h[i - 1]);
+    }
+    A[n - 1][n - 3] = h[n - 2]; A[n - 1][n - 2] = -(h[n - 3] + h[n - 2]); A[n - 1][n - 1] = h[n - 3];
+    const m = solveLinear(A, r);
+    const seg = x => { let i = 0; while (i < n - 2 && x > xs[i + 1]) i++; return i; };
+    const parts = x => { const i = seg(x), hh = h[i]; return { i, hh, a: xs[i + 1] - x, b: x - xs[i] }; };
+    return {
+      f(x) { const { i, hh, a, b } = parts(x); return m[i] * a ** 3 / (6 * hh) + m[i + 1] * b ** 3 / (6 * hh) + (ys[i] / hh - m[i] * hh / 6) * a + (ys[i + 1] / hh - m[i + 1] * hh / 6) * b; },
+      d1(x) { const { i, hh, a, b } = parts(x); return -m[i] * a * a / (2 * hh) + m[i + 1] * b * b / (2 * hh) - (ys[i] / hh - m[i] * hh / 6) + (ys[i + 1] / hh - m[i + 1] * hh / 6); },
+      d2(x) { const { i, hh, a, b } = parts(x); return (m[i] * a + m[i + 1] * b) / hh; },
+    };
+  }
+
+  function simpson(f, a, b, n = 20) {
+    if (b <= a) return 0;
+    const h = (b - a) / n; let s = f(a) + f(b);
+    for (let i = 1; i < n; i++) s += f(a + i * h) * (i % 2 ? 4 : 2);
+    return s * h / 3;
+  }
+
+  function linreg(xs, ys) {
+    const n = xs.length, xb = xs.reduce((a, b) => a + b, 0) / n, yb = ys.reduce((a, b) => a + b, 0) / n;
+    let sxx = 0, sxy = 0, syy = 0;
+    xs.forEach((x, i) => { sxx += (x - xb) ** 2; sxy += (x - xb) * (ys[i] - yb); syy += (ys[i] - yb) ** 2; });
+    const b = sxy / sxx, a = yb - b * xb;
+    const sse = xs.reduce((s, x, i) => s + (ys[i] - a - b * x) ** 2, 0);
+    return { a, b, n, xb, sxx, r2: 1 - sse / syy, s: Math.sqrt(sse / (n - 2)) };
+  }
+
+  function roots(pts, key) {
+    const out = [];
+    for (let i = 1; i < pts.length; i++) {
+      const y0 = pts[i - 1][key], y1 = pts[i][key];
+      if (y0 === 0 || y0 * y1 < 0) {
+        const t = pts[i - 1].t + (pts[i].t - pts[i - 1].t) * (y0 / (y0 - y1));
+        out.push({ t, rising: y1 > y0 });
+      }
+    }
+    return out;
+  }
+
+  const T_CRIT_95_DF5 = 2.571;
+  const STEP = 0.05;
+
+  function analyze(series, years) {
+    const v = k => years.map(y => series[k][y]);
+    const Rv = v('revenue'), Cv = v('opex'), Ev = v('emp');
+    const R = spline(years, Rv), C = spline(years, Cv), E = spline(years, Ev);
+    const t0 = years[0], t1 = years[years.length - 1], R0 = Rv[0];
+
+    const grid = [];
+    let IC = 0, IX = 0;
+    for (let k = 0; t0 + k * STEP <= t1 + 1e-9; k++) {
+      const t = +(t0 + k * STEP).toFixed(4);
+      if (k > 0) {
+        IC += simpson(C.f, t - STEP, t, 4);
+        IX += simpson(x => R.f(x) - R0, t - STEP, t, 4);
+      }
+      const r = R.f(t), r1 = R.d1(t), r2 = R.d2(t), c = C.f(t), c1 = C.d1(t), e = E.f(t), e1 = E.d1(t);
+      const g = r1 / r, gC = c1 / c, gE = e1 / e;
+      grid.push({
+        t, R: r, R1: r1, R2: r2, C: c, E: e, g, gC, gE,
+        dg: (r2 * r - r1 * r1) / (r * r),
+        G: r1 / c, L: g - gC, cpe: (c / e) * 1000, IC, IX, ret: IC > 0 ? IX / IC : null,
+      });
+    }
+    const at = y => grid.reduce((best, p) => Math.abs(p.t - y) < Math.abs(best.t - y) ? p : best, grid[0]);
+
+    const annual = years.map((y, i) => {
+      const gr = i > 0 ? Rv[i] - Rv[i - 1] : null;
+      const p = at(y);
+      return {
+        year: y, revenue: Rv[i], opex: Cv[i], emp: Ev[i], growth: gr,
+        metric1: gr !== null ? gr / Cv[i] : null,
+        metric2: gr !== null ? gr * 1000 / Ev[i] : null,
+        metric3: Cv[i] * 1000 / Ev[i],
+        R1: p.R1, R2: p.R2, g: p.g, dg: p.dg, G: p.G, L: p.L,
+      };
+    });
+
+    const n = years.length - 1;
+    const logfit = linreg(years, Rv.map(Math.log));
+
+    // Annual log growth rates, each centred mid-interval; the last three describe current momentum.
+    const rets = years.slice(1).map((y, i) => ({ t: y - 0.5, r: Math.log(Rv[i + 1] / Rv[i]) }));
+    const recent = rets.slice(-3);
+    const velocity3 = recent.reduce((a, p) => a + p.r, 0) / recent.length;
+    const alpha = linreg(recent.map(p => p.t), recent.map(p => p.r)).b;
+
+    // Momentum decay: dg/dt = -λg, so g(t) = g₁e^{-λ(t-t₁)} and R follows a Gompertz curve
+    // R(t) = R₁·exp(g₁/λ·(1 - e^{-λ(t-t₁)})) with ceiling R₁·exp(g₁/λ).
+    let decay = null;
+    if (recent.every(p => p.r > 0)) {
+      const f = linreg(recent.map(p => p.t), recent.map(p => Math.log(p.r)));
+      const lambda = -f.b, g1 = Math.exp(f.a + f.b * t1);
+      if (lambda > 0.1) decay = { lambda, g1, halfLife: Math.LN2 / lambda, ceiling: Rv[n] * Math.exp(g1 / lambda), path: y => Rv[n] * Math.exp(g1 / lambda * (1 - Math.exp(-lambda * (y - t1)))) };
+    }
+    const project = y => {
+      const mu = logfit.a + logfit.b * y;
+      const se = logfit.s * Math.sqrt(1 + 1 / logfit.n + (y - logfit.xb) ** 2 / logfit.sxx);
+      return { t: y, mid: Math.exp(mu), lo: Math.exp(mu - T_CRIT_95_DF5 * se), hi: Math.exp(mu + T_CRIT_95_DF5 * se), curve: decay ? decay.path(y) : null };
+    };
+
+    const interior = grid.filter(p => p.t > t0 + 0.25 && p.t < t1 - 0.25);
+    const gPeak = interior.reduce((a, b) => (b.g > a.g ? b : a), interior[0]);
+    const gTrough = interior.reduce((a, b) => (b.g < a.g ? b : a), interior[0]);
+
+    return {
+      years, grid, annual, at, R0,
+      cagr: Math.pow(Rv[n] / Rv[0], 1 / n) - 1,
+      contRate: Math.log(Rv[n] / Rv[0]) / n,
+      rets, velocity3, alpha, decay,
+      elasticity: linreg(Cv.map(Math.log), Rv.map(Math.log)).b,
+      revPerSD: { start: Rv[0] / Cv[0], end: Rv[n] / Cv[n] },
+      marginalCostPerHead: (Cv[n] - Cv[0]) * 1000 / (Ev[n] - Ev[0]),
+      avgCostPerHead: { start: Cv[0] * 1000 / Ev[0], end: Cv[n] * 1000 / Ev[n] },
+      inflections: roots(grid, 'R2').filter(r => r.t > t0 + 0.5 && r.t < t1 - 0.5),
+      gPeak, gTrough, logfit, project,
+      sdShare: Cv.map((c, i) => c / Rv[i]),
+    };
+  }
+
+  function classify(v, a) {
+    const th = 0.002;
+    if (v > 0 && a > th) return { label: 'Accelerating growth', tone: 'good' };
+    if (v > 0 && a < -th) return { label: 'Decelerating growth', tone: 'warn' };
+    if (v > 0) return { label: 'Steady growth', tone: 'neutral' };
+    if (a > th) return { label: 'Contraction easing', tone: 'warn' };
+    return { label: 'Contracting', tone: 'bad' };
+  }
+
+  return { spline, simpson, linreg, roots, analyze, classify };
+})();
+// ===== ANALYTICS END =====
+
+// ===== FORMATTING =====
+const fmt = {
+  m: (x, d = 1) => `£${x.toFixed(d)}m`,
+  k: (x, d = 1) => `£${x.toFixed(d)}k`,
+  pct: (x, d = 1) => `${(x * 100).toFixed(d)}%`,
+  spct: (x, d = 1) => `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(d)}%`,
+  pp: (x, d = 2) => `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(d)} pp`,
+  sm: (x, d = 1) => `${x >= 0 ? '+' : '−'}£${Math.abs(x).toFixed(d)}m`,
+  r: (x, d = 3) => x.toFixed(d),
+  sr: (x, d = 3) => `${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(d)}`,
+  yr: t => { const y = Math.floor(t), q = Math.min(4, Math.floor((t - y) * 4) + 1); return t - y < 0.04 ? `${y}` : `${y} Q${q}`; },
+};
+const signClass = x => (x > 0 ? 'pos' : x < 0 ? 'neg' : '');
+
+// ===== CHARTS (hand-drawn SVG) =====
+const charts = [];
+function niceTicks(lo, hi, count = 5) {
+  const span = hi - lo || 1, step0 = span / count, mag = 10 ** Math.floor(Math.log10(step0));
+  const step = [1, 2, 2.5, 5, 10].map(s => s * mag).find(s => span / s <= count) || 10 * mag;
+  const out = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(10));
+  return out;
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+function lineChart(el, cfg) {
+  const draw = () => {
+    const W = Math.max(260, el.clientWidth), H = cfg.height || 240;
+    const M = { l: cfg.ml || 54, r: 14, t: 12, b: 26 };
+    const xsAll = [], ysAll = [];
+    cfg.series.forEach(s => { s.points.forEach(p => { xsAll.push(p[0]); ysAll.push(p[1]); }); (s.dots || []).forEach(p => { xsAll.push(p[0]); ysAll.push(p[1]); }); });
+    (cfg.bands || []).forEach(b => b.points.forEach(p => { xsAll.push(p[0]); ysAll.push(p[1], p[2]); }));
+    (cfg.refs || []).forEach(r => ysAll.push(r.y));
+    if (cfg.zero) ysAll.push(0);
+    if (cfg.yMin !== undefined) ysAll.push(cfg.yMin, cfg.yMax);
+    const x0 = cfg.xMin ?? Math.min(...xsAll), x1 = cfg.xMax ?? Math.max(...xsAll);
+    let y0 = Math.min(...ysAll), y1 = Math.max(...ysAll);
+    const pad = (y1 - y0) * 0.08 || 1; y0 -= pad; y1 += pad;
+    const yt = niceTicks(y0, y1, cfg.yTicks || 5); y0 = Math.min(y0, yt[0]); y1 = Math.max(y1, yt[yt.length - 1]);
+    const sx = x => M.l + (x - x0) / (x1 - x0) * (W - M.l - M.r);
+    const sy = y => M.t + (1 - (y - y0) / (y1 - y0)) * (H - M.t - M.b);
+    const yf = cfg.yFmt || (v => v);
+    let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${esc(cfg.label || '')}">`;
+    (cfg.shade || []).forEach(z => { s += `<rect class="proj-shade" x="${sx(z.x0)}" y="${M.t}" width="${sx(z.x1) - sx(z.x0)}" height="${H - M.t - M.b}"/>`; if (z.label) s += `<text x="${sx(z.x0) + 6}" y="${M.t + 12}" class="axis-label">${esc(z.label)}</text>`; });
+    yt.forEach(v => { s += `<line class="grid" x1="${M.l}" x2="${W - M.r}" y1="${sy(v)}" y2="${sy(v)}"/><text x="${M.l - 6}" y="${sy(v) + 3.5}" text-anchor="end">${esc(yf(v))}</text>`; });
+    for (let x = Math.ceil(x0); x <= x1 + 1e-9; x += cfg.xStep || 1) s += `<text x="${sx(x)}" y="${H - 8}" text-anchor="middle">${x}</text>`;
+    if (cfg.zero && y0 < 0 && y1 > 0) s += `<line class="zero" x1="${M.l}" x2="${W - M.r}" y1="${sy(0)}" y2="${sy(0)}"/>`;
+    (cfg.refs || []).forEach(r => { s += `<line class="ref" x1="${M.l}" x2="${W - M.r}" y1="${sy(r.y)}" y2="${sy(r.y)}"/>${r.label ? `<text x="${W - M.r - 4}" y="${sy(r.y) - 5}" text-anchor="end" class="axis-label">${esc(r.label)}</text>` : ''}`; });
+    (cfg.bands || []).forEach(b => {
+      const top = b.points.map(p => `${sx(p[0])},${sy(p[2])}`), bot = b.points.slice().reverse().map(p => `${sx(p[0])},${sy(p[1])}`);
+      s += `<polygon points="${top.concat(bot).join(' ')}" style="fill:${b.color};fill-opacity:0.16"/>`;
+    });
+    (cfg.fills || []).forEach(f => {
+      const pts = f.points, base = sy(0);
+      s += `<path d="M${sx(pts[0][0])},${base} ${pts.map(p => `L${sx(p[0])},${sy(p[1])}`).join(' ')} L${sx(pts[pts.length - 1][0])},${base}Z" style="fill:${f.color};fill-opacity:0.14"/>`;
+    });
+    cfg.series.forEach(se => {
+      if (se.points.length) s += `<polyline points="${se.points.map(p => `${sx(p[0])},${sy(p[1])}`).join(' ')}" style="fill:none;stroke:${se.color};stroke-width:${se.width || 2};${se.dash ? 'stroke-dasharray:5 4;' : ''}stroke-linejoin:round;stroke-linecap:round"/>`;
+      (se.dots || []).forEach(p => { s += `<circle cx="${sx(p[0])}" cy="${sy(p[1])}" r="4" style="fill:${se.color};stroke:var(--surface);stroke-width:2"/>`; });
+    });
+    (cfg.marks || []).forEach(mk => {
+      s += `<circle cx="${sx(mk.x)}" cy="${sy(mk.y)}" r="4.5" style="fill:var(--surface);stroke:var(--ink);stroke-width:1.75"/>`;
+      if (mk.label) {
+        const below = mk.below ?? false, anchor = sx(mk.x) > W - 90 ? 'end' : sx(mk.x) < M.l + 60 ? 'start' : 'middle';
+        s += `<text class="mark-label" x="${sx(mk.x)}" y="${sy(mk.y) + (below ? 16 : -9)}" text-anchor="${anchor}">${esc(mk.label)}</text>`;
+      }
+    });
+    s += `<line class="xhair" x1="0" x2="0" y1="${M.t}" y2="${H - M.b}" visibility="hidden"/>`;
+    s += `<rect class="hit" x="${M.l}" y="${M.t}" width="${W - M.l - M.r}" height="${H - M.t - M.b}" style="fill:transparent"/>`;
+    s += `</svg>`;
+    el.innerHTML = s + `<div class="tip" hidden></div>`;
+
+    const svg = el.querySelector('svg'), tip = el.querySelector('.tip'), xh = el.querySelector('.xhair');
+    const tipSeries = cfg.series.filter(se => se.tip !== false);
+    const nearest = (pts, x) => pts.reduce((b, p) => (Math.abs(p[0] - x) < Math.abs(b[0] - x) ? p : b), pts[0]);
+    const move = ev => {
+      const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * (W / r.width);
+      if (px < M.l || px > W - M.r) { hide(); return; }
+      const x = x0 + (px - M.l) / (W - M.l - M.r) * (x1 - x0);
+      const rows = [];
+      tipSeries.forEach(se => {
+        const pool = se.points.length ? se.points : se.dots;
+        if (!pool || !pool.length) return;
+        const p = nearest(pool, x);
+        if (Math.abs(p[0] - x) > (se.points.length ? 0.06 : 0.5)) return;
+        rows.push(`<div class="tip-row"><i><span class="swatch" style="background:${se.color}"></span>${esc(se.name)}</i><span>${esc((se.fmt || yf)(p[1]))}</span></div>`);
+      });
+      (cfg.bands || []).forEach(b => { const p = nearest(b.points, x); if (Math.abs(p[0] - x) < 0.06) rows.push(`<div class="tip-row"><i>${esc(b.name)}</i><span>${esc(yf(p[1]))}–${esc(yf(p[2]))}</span></div>`); });
+      if (!rows.length) { hide(); return; }
+      xh.setAttribute('x1', sx(x)); xh.setAttribute('x2', sx(x)); xh.setAttribute('visibility', 'visible');
+      tip.innerHTML = `<div class="tip-title">${esc(cfg.xFmt ? cfg.xFmt(x) : fmt.yr(x))}</div>${rows.join('')}`;
+      tip.hidden = false;
+      const left = (sx(x) / W) * r.width, tw = tip.offsetWidth;
+      tip.style.left = `${left + 12 + tw > r.width ? left - tw - 12 : left + 12}px`;
+      tip.style.top = `8px`;
+    };
+    const hide = () => { tip.hidden = true; xh.setAttribute('visibility', 'hidden'); };
+    svg.addEventListener('pointermove', move);
+    svg.addEventListener('pointerleave', hide);
+  };
+  charts.push(draw); draw();
+}
+
+function xyChart(el, cfg) {
+  const draw = () => {
+    const W = Math.max(260, el.clientWidth), H = cfg.height || 320;
+    const M = { l: 52, r: 18, t: 16, b: 38 };
+    const all = cfg.points.concat(cfg.path || []);
+    const xs = all.map(p => p.x).concat(0), ys = all.map(p => p.y).concat(0);
+    const span = (a, b) => { const p = (b - a) * 0.15 || 0.01; return [a - p, b + p]; };
+    let [x0, x1] = span(Math.min(...xs), Math.max(...xs)), [y0, y1] = span(Math.min(...ys), Math.max(...ys));
+    const xt = niceTicks(x0, x1, 5), yt = niceTicks(y0, y1, 5);
+    x0 = Math.min(x0, xt[0]); x1 = Math.max(x1, xt[xt.length - 1]); y0 = Math.min(y0, yt[0]); y1 = Math.max(y1, yt[yt.length - 1]);
+    const sx = x => M.l + (x - x0) / (x1 - x0) * (W - M.l - M.r);
+    const sy = y => M.t + (1 - (y - y0) / (y1 - y0)) * (H - M.t - M.b);
+    let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${esc(cfg.label || '')}">`;
+    yt.forEach(v => { s += `<line class="grid" x1="${M.l}" x2="${W - M.r}" y1="${sy(v)}" y2="${sy(v)}"/><text x="${M.l - 6}" y="${sy(v) + 3.5}" text-anchor="end">${esc(cfg.yFmt(v))}</text>`; });
+    xt.forEach(v => { s += `<line class="grid" x1="${sx(v)}" x2="${sx(v)}" y1="${M.t}" y2="${H - M.b}"/><text x="${sx(v)}" y="${H - M.b + 14}" text-anchor="middle">${esc(cfg.xFmt(v))}</text>`; });
+    s += `<line class="zero" x1="${sx(0)}" x2="${sx(0)}" y1="${M.t}" y2="${H - M.b}"/><line class="zero" x1="${M.l}" x2="${W - M.r}" y1="${sy(0)}" y2="${sy(0)}"/>`;
+    const q = cfg.quadrants;
+    if (q) {
+      s += `<text class="quad-label" x="${W - M.r - 6}" y="${M.t + 14}" text-anchor="end">${esc(q[0])}</text>`;
+      s += `<text class="quad-label" x="${W - M.r - 6}" y="${H - M.b - 8}" text-anchor="end">${esc(q[1])}</text>`;
+      s += `<text class="quad-label" x="${M.l + 6}" y="${H - M.b - 8}">${esc(q[2])}</text>`;
+      s += `<text class="quad-label" x="${M.l + 6}" y="${M.t + 14}">${esc(q[3])}</text>`;
+    }
+    s += `<text class="axis-label" x="${W - M.r}" y="${H - 4}" text-anchor="end">${esc(cfg.xLabel)}</text>`;
+    s += `<text class="axis-label" x="${M.l}" y="${M.t - 4}" >${esc(cfg.yLabel)}</text>`;
+    if (cfg.path && cfg.path.length) {
+      s += `<defs><marker id="arrow-${el.id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--s1)"/></marker></defs>`;
+      s += `<polyline points="${cfg.path.map(p => `${sx(p.x)},${sy(p.y)}`).join(' ')}" style="fill:none;stroke:var(--s1);stroke-width:2;stroke-linejoin:round" marker-end="url(#arrow-${el.id})"/>`;
+    }
+    const placed = [];
+    cfg.points.forEach(p => {
+      const cx = sx(p.x), cy = sy(p.y);
+      const shape = p.shape === 'square'
+        ? `<rect x="${cx - 5}" y="${cy - 5}" width="10" height="10" style="fill:${p.color || 'var(--ink)'};stroke:var(--surface);stroke-width:2"><title>${esc(p.title || p.label)}</title></rect>`
+        : `<circle cx="${cx}" cy="${cy}" r="${p.r || 5.5}" style="fill:${p.color || 'var(--ink)'};stroke:var(--surface);stroke-width:2"><title>${esc(p.title || p.label)}</title></circle>`;
+      s += shape;
+      if (p.label) {
+        let lx = cx + 9, ly = cy + 4, anchor = 'start';
+        if (cx > W - M.r - 110) { lx = cx - 9; anchor = 'end'; }
+        for (let tries = 0; tries < 4 && placed.some(o => Math.abs(o.y - ly) < 13 && Math.abs(o.x - lx) < 100); tries++) ly += (tries % 2 ? -1 : 1) * 14 * (tries + 1);
+        placed.push({ x: lx, y: ly });
+        s += `<text class="${p.small ? 'mark-label' : 'pt-label'}" x="${lx}" y="${ly}" text-anchor="${anchor}">${esc(p.label)}</text>`;
+      }
+    });
+    s += `</svg>`;
+    el.innerHTML = s;
+  };
+  charts.push(draw); draw();
+}
+
+let resizeTimer;
+window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => charts.forEach(d => d()), 120); });
+
+// ===== RENDER =====
+const Y = DATA.years;
+const group = Calc.analyze(DATA.group, Y);
+const segments = [
+  ...Object.entries(DATA.divisions).map(([name, d]) => ({ name, type: 'Division', a: Calc.analyze(d, Y) })),
+  ...Object.entries(DATA.regions).map(([name, d]) => ({ name, type: 'Region', a: Calc.analyze(d, Y) })),
+];
+const legend = (id, items) => { document.getElementById(id).innerHTML = items.map(([label, color, kind]) => `<span><span class="swatch ${kind || ''}" style="background:${color};color:${color}"></span>${esc(label)}</span>`).join(''); };
+const series = (key, scale = 1) => group.grid.map(p => [p.t, p[key] * scale]);
+const g24 = group.at(2024), proj = [2024, 2024.5, 2025, 2025.5, 2026, 2026.5, 2027].map(group.project);
+const p27 = group.project(2027);
+
+// Findings
+(() => {
+  const e = group.elasticity, rps = group.revPerSD;
+  const leverageText = Math.abs(e - 1) < 0.1
+    ? `S&amp;D spend has scaled almost one-for-one with revenue (elasticity <b>${fmt.r(e, 2)}</b>): revenue per £1 of S&amp;D was <b>£${rps.start.toFixed(2)}</b> in 2018 and <b>£${rps.end.toFixed(2)}</b> in 2024, so the business has gained no operating leverage over the period.`
+    : e > 1
+      ? `Revenue has grown proportionally faster than S&amp;D spend (elasticity <b>${fmt.r(e, 2)}</b>), lifting revenue per £1 of S&amp;D from £${rps.start.toFixed(2)} to £${rps.end.toFixed(2)}.`
+      : `S&amp;D spend has grown proportionally faster than revenue (elasticity <b>${fmt.r(e, 2)}</b>), cutting revenue per £1 of S&amp;D from £${rps.start.toFixed(2)} to £${rps.end.toFixed(2)}.`;
+  const ranked = segments.slice().sort((a, b) => b.a.velocity3 - a.a.velocity3);
+  const fast = ranked[0], weak = ranked.filter(s => s.a.velocity3 < 0);
+  const decel = segments.filter(s => Calc.classify(s.a.velocity3, s.a.alpha).label === 'Decelerating growth').map(s => s.name);
+  const items = [
+    `Revenue grew at a continuous <b>${fmt.pct(group.contRate)}</b> a year from 2018 to 2024 (CAGR ${fmt.pct(group.cagr)}). The growth rate peaked at <b>${fmt.pct(group.gPeak.g)}</b> a year around <b>${fmt.yr(group.gPeak.t)}</b> and stood at about <b>${fmt.pct(g24.g)}</b> at the end of 2024. Annual growth went ${group.rets.slice(-3).map(r => fmt.pct(r.r)).join(' → ')} over 2022–2024, so the growth rate is ${group.alpha < 0 ? `<b>falling by ${fmt.pp(-group.alpha, 1).replace('+', '')} a year</b>` : `<b>rising by ${fmt.pp(group.alpha, 1).replace('+', '')} a year</b>`}${group.decay ? ` (half-life ${group.decay.halfLife.toFixed(1)} years)` : ''}.`,
+    group.inflections.length
+      ? `Revenue changes curvature ${group.inflections.length} time${group.inflections.length > 1 ? 's' : ''} (R″ = 0): ${group.inflections.map(i => `${fmt.yr(i.t)} (${i.rising ? 'slowing turns to speeding up' : 'speeding up turns to slowing'})`).join(', ')}. ${group.inflections.some(i => !i.rising) ? ` Since ${fmt.yr(group.inflections.filter(i => !i.rising).slice(-1)[0].t)} revenue has been concave: still rising, but each year adds less than the last.` : ''}`
+      : `Revenue has no inflection point in the period: its curvature keeps one sign throughout.`,
+    leverageText,
+    `Each S&amp;D employee added since 2018 came with <b>${fmt.k(group.marginalCostPerHead, 0)}</b> of added S&amp;D spend, against an average cost per employee of ${fmt.k(group.avgCostPerHead.start, 1)} (2018) rising to ${fmt.k(group.avgCostPerHead.end, 1)} (2024). Because the marginal cost sits far above the average, the average keeps rising: spend growth is coming from cost per head more than from headcount.`,
+    `Over 2018–2024, <b>${fmt.m(g24.IC, 0)}</b> of cumulative S&amp;D spend coincided with <b>${fmt.m(g24.IX, 0)}</b> of revenue earned above the 2018 run-rate: <b>£${g24.ret.toFixed(2)}</b> of extra revenue per £1 of S&amp;D.`,
+    `<b>${fast.name}</b> has the strongest momentum (v = ${fmt.pct(fast.a.velocity3)} a year over 2021–24)${weak.length ? `, while <b>${weak.map(s => s.name).join(' and ')}</b> ${weak.length > 1 ? 'are' : 'is'} contracting` : ''}${decel.length ? `. Decelerating: ${decel.join(', ')}` : ''}.`,
+    `Two trajectories diverge. On the 2018–24 exponential trend, 2027 revenue would be <b>${fmt.m(p27.mid, 0)}</b> (95% interval ${fmt.m(p27.lo, 0)}–${fmt.m(p27.hi, 0)}).${group.decay ? ` If growth keeps decaying at its 2022–24 rate (dg/dt = −λg, λ = ${group.decay.lambda.toFixed(2)}), revenue follows a Gompertz curve to <b>${fmt.m(p27.curve, 0)}</b> in 2027 and levels off near <b>${fmt.m(group.decay.ceiling, 0)}</b>. Holding the long-run trend needs growth to re-accelerate.` : ''}`,
+  ];
+  document.getElementById('findings').innerHTML = items.map(t => `<li>${t}</li>`).join('');
+})();
+
+// KPIs
+(() => {
+  const e = group.elasticity;
+  const tiles = [
+    { label: 'Growth rate, end 2024', value: fmt.pct(g24.g), sub: `g = R′/R · 6-yr continuous avg ${fmt.pct(group.contRate)}`, pill: g24.g < group.contRate ? ['Below trend', 'warn'] : ['Above trend', 'good'] },
+    { label: 'Growth momentum α', value: fmt.pp(group.alpha, 1), sub: 'change in annual growth rate per year, 2022–24', pill: group.alpha < -0.002 ? ['Decelerating', 'warn'] : group.alpha > 0.002 ? ['Accelerating', 'good'] : ['Steady', 'neutral'] },
+    { label: 'Operating leverage, end 2024', value: fmt.pp(g24.L), sub: 'g_R − g_C, per year', pill: g24.L > 0.005 ? ['Gaining', 'good'] : g24.L < -0.005 ? ['Losing', 'bad'] : ['Flat', 'neutral'] },
+    { label: 'Revenue elasticity to S&D', value: fmt.r(e, 2), sub: 'slope of ln R on ln C, 2018–24', pill: e > 1.05 ? ['Scaling up', 'good'] : e < 0.95 ? ['Diseconomies', 'bad'] : ['One-for-one', 'neutral'] },
+    { label: 'S&D spend per added employee', value: fmt.k(group.marginalCostPerHead, 0), sub: `ΔC/ΔE 2018–24 vs avg ${fmt.k(group.avgCostPerHead.end, 0)}`, pill: ['Pushing avg up', 'warn'] },
+    { label: '2027 revenue, trend path', value: fmt.m(p27.mid, 0), sub: `exponential trend · 95% PI ${fmt.m(p27.lo, 0)}–${fmt.m(p27.hi, 0)}`, pill: ['Projection', 'neutral'] },
+    ...(group.decay ? [{ label: 'Implied ceiling if decay persists', value: fmt.m(group.decay.ceiling, 0), sub: `Gompertz limit R₁·e^(g₁/λ) · 2027 ${fmt.m(p27.curve, 0)}`, pill: ['Scenario', 'warn'] }] : []),
+  ];
+  document.getElementById('kpis').innerHTML = tiles.map(t => `
+    <div class="kpi"><div class="kpi-label">${esc(t.label)}</div><div class="kpi-value">${esc(t.value)}</div>
+    <span class="pill ${t.pill[1]}">${esc(t.pill[0])}</span><div class="kpi-sub">${esc(t.sub)}</div></div>`).join('');
+})();
+
+// Trajectory
+legend('leg-rev', [['Observed', 'var(--ink)', 'dot'], ['Fitted spline R(t)', 'var(--s1)'], ['Exponential trend', 'var(--s2)', 'dash'], ['Momentum-decay path', 'var(--s3)', 'dash'], ['95% prediction interval', 'var(--s2)', 'band']]);
+lineChart(document.getElementById('ch-rev'), {
+  label: 'Revenue with fitted spline and projection', height: 300, xMax: 2027, yFmt: v => `£${v.toFixed(0)}m`,
+  shade: [{ x0: 2024, x1: 2027, label: 'Projection' }],
+  bands: [{ name: '95% interval', color: 'var(--s2)', points: proj.map(p => [p.t, p.lo, p.hi]) }],
+  series: [
+    { name: 'Spline R(t)', color: 'var(--s1)', points: series('R'), fmt: v => fmt.m(v) },
+    { name: 'Observed', color: 'var(--ink)', points: [], dots: group.annual.map(a => [a.year, a.revenue]), fmt: v => fmt.m(v) },
+    { name: 'Exp. trend', color: 'var(--s2)', dash: true, width: 1.75, points: [...Y.map(y => [y, Math.exp(group.logfit.a + group.logfit.b * y)]), ...proj.slice(1).map(p => [p.t, p.mid])], fmt: v => fmt.m(v) },
+    ...(group.decay ? [{ name: 'Decay path', color: 'var(--s3)', dash: true, width: 1.75, points: proj.map(p => [p.t, p.curve]), fmt: v => fmt.m(v) }] : []),
+  ],
+});
+document.getElementById('note-rev').textContent = `Trend fit: ln R = a + bt with b = ${fmt.pct(group.logfit.b, 2)} a year, R² = ${group.logfit.r2.toFixed(3)}.` + (group.decay ? ` Momentum-decay path: growth starts at ${fmt.pct(group.decay.g1)} and halves every ${group.decay.halfLife.toFixed(1)} years, the rate fitted to 2022–24.` : '');
+
+const turns = group.inflections;
+lineChart(document.getElementById('ch-vel'), {
+  label: 'Revenue velocity', zero: true, yFmt: v => `£${v.toFixed(0)}m`,
+  series: [{ name: 'R′(t)', color: 'var(--s1)', points: series('R1'), fmt: v => `${fmt.sm(v)}/yr` },
+    { name: 'Annual change', color: 'var(--ink)', points: [], dots: group.annual.filter(a => a.growth !== null).map(a => [a.year - 0.5, a.growth]), fmt: v => `${fmt.sm(v)}/yr` }],
+  marks: turns.map(r => { const p = group.at(r.t); return { x: p.t, y: p.R1, label: `${r.rising ? 'min' : 'max'} ${fmt.yr(p.t)}`, below: r.rising }; }),
+});
+lineChart(document.getElementById('ch-acc'), {
+  label: 'Revenue acceleration', zero: true, yFmt: v => `£${v.toFixed(0)}m`,
+  fills: [{ color: 'var(--s1)', points: series('R2') }],
+  series: [{ name: 'R″(t)', color: 'var(--s1)', points: series('R2'), fmt: v => `${fmt.sm(v)}/yr²` }],
+  marks: group.inflections.map(r => ({ x: r.t, y: 0, label: `inflection ${fmt.yr(r.t)}`, below: !r.rising })),
+});
+
+// Efficiency dynamics
+legend('leg-rates', [['Revenue g_R', 'var(--s1)'], ['S&D spend g_C', 'var(--s2)'], ['S&D headcount g_E', 'var(--s3)']]);
+lineChart(document.getElementById('ch-rates'), {
+  label: 'Instantaneous growth rates', zero: true, yFmt: v => fmt.pct(v, 0),
+  series: [
+    { name: 'Revenue', color: 'var(--s1)', points: series('g'), fmt: v => fmt.spct(v) },
+    { name: 'S&D spend', color: 'var(--s2)', points: series('gC'), fmt: v => fmt.spct(v) },
+    { name: 'Headcount', color: 'var(--s3)', points: series('gE'), fmt: v => fmt.spct(v) },
+  ],
+});
+lineChart(document.getElementById('ch-lev'), {
+  label: 'Operating leverage', zero: true, yFmt: v => fmt.pct(v, 0),
+  fills: [{ color: 'var(--s1)', points: series('L') }],
+  series: [{ name: 'L(t)', color: 'var(--s1)', points: series('L'), fmt: v => `${fmt.pp(v, 1)}/yr` }],
+});
+document.getElementById('note-lev').textContent = `Above zero, revenue per £1 of S&D is rising. The area under L(t) from 2018 to 2024 is ln(R/C) at the end minus at the start: ${fmt.r(Math.log(group.revPerSD.end / group.revPerSD.start), 4)}, i.e. revenue per £1 of S&D moved from £${group.revPerSD.start.toFixed(2)} to £${group.revPerSD.end.toFixed(2)}. Gains and losses have cancelled out.`;
+legend('leg-gr', [['G(t) = R′/C', 'var(--s1)'], ['Annual Metric 1', 'var(--ink)', 'dot']]);
+lineChart(document.getElementById('ch-gr'), {
+  label: 'Instantaneous growth ratio', zero: true, yFmt: v => v.toFixed(1),
+  series: [{ name: 'G(t)', color: 'var(--s1)', points: series('G'), fmt: v => fmt.r(v) },
+    { name: 'Metric 1', color: 'var(--ink)', points: [], dots: group.annual.filter(a => a.metric1 !== null).map(a => [a.year, a.metric1]), fmt: v => fmt.r(v) }],
+});
+lineChart(document.getElementById('ch-cpe'), {
+  label: 'Cost per S&D employee', yFmt: v => `£${v.toFixed(0)}k`,
+  series: [{ name: 'C/E', color: 'var(--s2)', points: series('cpe'), dots: group.annual.map(a => [a.year, a.metric3]), fmt: v => fmt.k(v) }],
+});
+document.getElementById('note-cpe').textContent = `Cost per employee rose from ${fmt.k(group.avgCostPerHead.start)} to ${fmt.k(group.avgCostPerHead.end)} (${fmt.spct(group.avgCostPerHead.end / group.avgCostPerHead.start - 1)}). Its growth rate is g_C − g_E: spend outgrew headcount in most years.`;
+
+// Accumulation
+legend('leg-int', [['∫ C dt  cumulative S&D spend', 'var(--s2)'], ['∫ (R − R₀) dt  cumulative extra revenue', 'var(--s1)']]);
+lineChart(document.getElementById('ch-int'), {
+  label: 'Cumulative spend and extra revenue', yFmt: v => `£${v.toFixed(0)}m`,
+  series: [
+    { name: 'Cum. S&D', color: 'var(--s2)', points: series('IC'), fmt: v => fmt.m(v, 0) },
+    { name: 'Cum. extra revenue', color: 'var(--s1)', points: series('IX'), fmt: v => fmt.m(v, 0) },
+  ],
+});
+lineChart(document.getElementById('ch-ret'), {
+  label: 'Cumulative return on S&D', yFmt: v => `£${v.toFixed(1)}`,
+  refs: [{ y: 1, label: '£1 per £1' }],
+  series: [{ name: 'Return', color: 'var(--s1)', points: group.grid.filter(p => p.t >= 2018.5).map(p => [p.t, p.ret]), fmt: v => `£${v.toFixed(2)} per £1` }],
+});
+document.getElementById('note-ret').textContent = `By the end of 2024 each £1 of S&D spent since 2018 is matched by £${g24.ret.toFixed(2)} of revenue above the 2018 run-rate. The ratio climbs while revenue keeps pulling away from its 2018 level faster than spend accumulates.`;
+
+// Phase portrait
+xyChart(document.getElementById('ch-phase'), {
+  label: 'Growth phase portrait', xLabel: 'growth rate g (%/yr) →', yLabel: '↑ change in growth rate g′ (pp/yr)',
+  xFmt: v => fmt.pct(v, 0), yFmt: v => `${(v * 100).toFixed(0)}`,
+  quadrants: ['Accelerating growth', 'Decelerating growth', 'Deepening contraction', 'Contraction easing'],
+  path: group.grid.filter((p, i) => i % 2 === 0 || p.t === 2024).map(p => ({ x: p.g, y: p.dg })),
+  points: Y.map(y => { const p = group.at(y); return { x: p.g, y: p.dg, label: `${y}`, small: true, r: 3.5, color: 'var(--s1)', title: `${y}: g ${fmt.pct(p.g)}, g′ ${fmt.pp(p.dg)}` }; }),
+});
+
+// Momentum map
+legend('leg-mom', [['Division', 'var(--ink)', 'dot'], ['Region (square)', 'var(--ink)'], ['Group', 'var(--s1)', 'dot']]);
+xyChart(document.getElementById('ch-mom'), {
+  label: 'Segment momentum map', xLabel: 'velocity v (%/yr) →', yLabel: '↑ acceleration α (pp/yr²)',
+  xFmt: v => fmt.pct(v, 0), yFmt: v => `${(v * 100).toFixed(1)}`,
+  quadrants: ['Accelerating', 'Decelerating', 'Contracting', 'Contraction easing'],
+  points: [
+    ...segments.map(s => ({ x: s.a.velocity3, y: s.a.alpha, label: s.name, shape: s.type === 'Region' ? 'square' : 'circle', title: `${s.name}: v ${fmt.pct(s.a.velocity3)}, α ${fmt.pp(s.a.alpha)}` })),
+    { x: group.velocity3, y: group.alpha, label: 'Group', color: 'var(--s1)', title: `Group: v ${fmt.pct(group.velocity3)}, α ${fmt.pp(group.alpha)}` },
+  ],
+});
+
+// Small multiples
+document.getElementById('multiples').innerHTML = segments.map((s, i) => {
+  const c = Calc.classify(s.a.velocity3, s.a.alpha);
+  return `<div class="multiple"><div class="multiple-head"><h3>${esc(s.name)}</h3><span class="pill ${c.tone}">${esc(c.label)}</span></div>
+    <div class="panel-note">${esc(s.type)} · 2024 ${fmt.m(s.a.annual[6].revenue)} · CAGR ${fmt.pct(s.a.cagr)}</div><div class="chart" id="mult-${i}"></div></div>`;
+}).join('');
+const gAll = segments.flatMap(s => s.a.grid.map(p => p.g));
+const gLo = Math.min(...gAll), gHi = Math.max(...gAll);
+segments.forEach((s, i) => lineChart(document.getElementById(`mult-${i}`), {
+  label: `${s.name} growth rate`, height: 140, xStep: 2, zero: true, yTicks: 4, ml: 44, yFmt: v => fmt.pct(v, 0),
+  yMin: gLo, yMax: gHi,
+  series: [{ name: 'g(t)', color: 'var(--s1)', points: s.a.grid.map(p => [p.t, p.g]), fmt: v => fmt.spct(v) }],
+}));
+
+// Segment table
+document.getElementById('seg-table').innerHTML = `<thead><tr><th>Segment</th><th>Type</th><th>Revenue 2024</th><th>CAGR 18–24</th><th>Velocity v</th><th>Acceleration α</th><th>Growth rate end 2024</th><th>Peak growth</th><th>Momentum</th></tr></thead><tbody>${
+  [{ name: 'Group', type: '—', a: group }, ...segments].map(s => {
+    const c = Calc.classify(s.a.velocity3, s.a.alpha), e = s.a.at(2024);
+    return `<tr><td>${esc(s.name)}</td><td style="font-family:var(--font-body)">${esc(s.type)}</td><td>${fmt.m(s.a.annual[6].revenue)}</td><td class="${signClass(s.a.cagr)}">${fmt.spct(s.a.cagr)}</td>
+      <td class="${signClass(s.a.velocity3)}">${fmt.spct(s.a.velocity3)}</td><td class="${signClass(s.a.alpha)}">${fmt.pp(s.a.alpha)}</td>
+      <td class="${signClass(e.g)}">${fmt.spct(e.g)}</td><td>${fmt.spct(s.a.gPeak.g)} · ${fmt.yr(s.a.gPeak.t)}</td><td><span class="pill ${c.tone}">${esc(c.label)}</span></td></tr>`;
+  }).join('')}</tbody>`;
+
+// Derived data table
+document.getElementById('data-table').innerHTML = `<thead><tr><th>Year</th><th>Revenue</th><th>S&amp;D spend</th><th>S&amp;D heads</th><th>R′ £m/yr</th><th>R″ £m/yr²</th><th>g %/yr</th><th>g′ pp/yr</th><th>Metric 1 (annual)</th><th>G = R′/C</th><th>Leverage L</th><th>Cost/head</th></tr></thead><tbody>${
+  group.annual.map(a => `<tr><td>${a.year}</td><td>${fmt.m(a.revenue)}</td><td>${fmt.m(a.opex)}</td><td>${a.emp.toLocaleString('en-GB')}</td>
+    <td class="${signClass(a.R1)}">${fmt.sm(a.R1)}</td><td class="${signClass(a.R2)}">${fmt.sm(a.R2)}</td><td class="${signClass(a.g)}">${fmt.spct(a.g)}</td>
+    <td class="${signClass(a.dg)}">${fmt.pp(a.dg)}</td><td>${a.metric1 === null ? '—' : fmt.r(a.metric1)}</td><td>${fmt.r(a.G)}</td><td class="${signClass(a.L)}">${fmt.pp(a.L, 1)}</td><td>${fmt.k(a.metric3)}</td></tr>`).join('')}</tbody>`;
+
+// Allocation caveat, stated from the data
+(() => {
+  const shares = segments.flatMap(s => s.a.sdShare);
+  document.getElementById('caveat-alloc').textContent = `Division and region S&D spend and headcount are estimated allocations: spend sits between ${fmt.pct(Math.min(...shares))} and ${fmt.pct(Math.max(...shares))} of revenue in every segment and year, consistent with allocating spend in proportion to revenue. Segment S&D ratios would then move with revenue by construction, so the segment view uses revenue dynamics only.`;
+})();
+</script>
